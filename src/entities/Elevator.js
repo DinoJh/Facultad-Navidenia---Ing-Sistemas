@@ -262,6 +262,15 @@ export class Elevator extends Entity {
     return best;
   }
 
+  /** Si el jugador quedó atrapado en el foso o en el muro trasero del hueco, lo devuelve a la cabina. */
+  rescue(feet) {
+    const inShaft = feet.x > 2.97 && feet.x < CAB.x1 + 0.6 && feet.z > CAB.z0 - 0.4 && feet.z < CAB.z1 + 0.4;
+    const bad = (feet.y < this.y - 0.3 && feet.y > this.y - 6.5) || (feet.x > CAB.x1 - 0.02 && feet.y > this.y - 6.5 && feet.y < this.y + 2.2);
+    if (!inShaft || !bad) return false;
+    feet.set(4.45, this.y, ZC); this.dy = 0;
+    return true;
+  }
+
   carry(feet) {
     if (this.dy !== 0 && this.inCab({ x: feet.x, y: feet.y - this.dy, z: feet.z })) feet.y += this.dy;
     this.dy = 0;

@@ -147,10 +147,16 @@ export class CameraController {
     const len = Math.hypot(fw, st) || 1;
     const mx = (-sin * fw + cos * st) / len * speed * dt;
     const mz = (-cos * fw - sin * st) / len * speed * dt;
-    this.feet.x += mx; this.feet.z += mz;
-
+    // con pocos fps un paso puede medir casi un metro y atravesar paredes (p. ej. el espejo del ascensor):
+    // se avanza en pasos cortos y se resuelven las colisiones en cada uno
+    const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.12));
     this.colliders.lift?.carry(this.feet);
-    this.colliders.resolve(this.feet, this.feet.y);
+    for (let i = 0; i < n; i++) {
+      this.feet.x += mx / n; this.feet.z += mz / n;
+      this.colliders.resolve(this.feet, this.feet.y);
+    }
+    // red de seguridad: si algo lo dejó bajo la cabina o dentro del hueco, vuelve a la cabina
+    if (this.colliders.lift?.rescue(this.feet)) this.vy = 0;
     // límite del campus
     const R = CONFIG.playerLimit, r = Math.hypot(this.feet.x, this.feet.z - 20);
     if (r > R) { this.feet.x *= R / r; this.feet.z = 20 + (this.feet.z - 20) * R / r; }
