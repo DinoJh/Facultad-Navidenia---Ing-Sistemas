@@ -140,7 +140,7 @@ export class CameraController {
   _walk(dt) {
     const k = this.keys;
     const run = k.has('shift') ? 1.9 : 1;
-    const speed = 3.6 * run;
+    const speed = 4.4 * run;
     const fw = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
     const st = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
