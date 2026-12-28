@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EPIS · Navidad 3D — Escuela Profesional de Ingeniería de Sistemas</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="loader">
+    <div class="loader-card">
+      <h1>EPIS · Navidad 3D</h1>
+      <p>Escuela Profesional de Ingeniería de Sistemas</p>
+      <div class="bar"><div id="loader-fill"></div></div>
+      <small id="loader-text">Cargando…</small>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="crosshair"></div>
+
+  <div id="hud" hidden>
+    <header class="title">
+      <strong>EPIS</strong> · Navidad 3D
+      <span id="fps">-- fps</span>
+    </header>
+
+    <nav class="panel" id="views">
+      <h2>Vistas</h2>
+      <div class="buttons" id="view-buttons"></div>
+    </nav>
+
+    <aside class="panel" id="options">
+      <h2>Ambiente</h2>
+      <label>Hora del día
+        <input type="range" id="mood" min="0" max="1" step="0.01" value="0.6" />
+        <span class="range-labels"><span>☀ Día</span><span>🌆 Atardecer</span><span>🌙 Noche</span></span>
+      </label>
+      <div class="row">
+        <button id="t-day">☀ Día</button><button id="t-dusk">🌆 Tarde</button><button id="t-night">🌙 Noche</button>
+      </div>
+      <label class="check"><input type="checkbox" id="snow" checked /> Nevada</label>
+      <label class="check"><input type="checkbox" id="bloom" checked /> Resplandor (bloom)</label>
+      <label class="check"><input type="checkbox" id="shadows" checked /> Sombras</label>
+      <label class="check"><input type="checkbox" id="sound" /> Sonido de fogata</label>
+      <button id="walk">🚶 Recorrer en primera persona (F)</button>
+    </aside>
+
+    <div id="crosshair" hidden></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
