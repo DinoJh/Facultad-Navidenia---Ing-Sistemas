@@ -98,6 +98,7 @@ export class Doors {
     this.collider = collider;
     this.parent = parent;
     for (const d of data) this._make(d, data);
+    for (const d of this.list) d.mate = d.mateLeaf ? this.list.find((x) => x.leaf === d.mateLeaf && x.invert) ?? null : null;
   }
 
   _hits(x, y, z) {
@@ -116,6 +117,18 @@ export class Doors {
     const dist = (p) => frames.reduce((m, f) => Math.min(m, f.distanceToPoint(new THREE.Vector3(p.x, c.y, p.y))), 9);
     const dd = ends.map(dist);
     let hingeIdx = Math.abs(dd[0] - dd[1]) > 0.06 ? [dd[0] < dd[1] ? 0 : 1] : [0, 1];
+    // jamba: el extremo de la hoja que toca un muro o marco (a lo largo de su eje) es el de la bisagra
+    const jamb = ends.map((e, i) => {
+      const o = ends[1 - i], dir = new THREE.Vector3(e.x - o.x, 0, e.y - o.y).normalize();
+      let n = 0;
+      for (const y of [b.min.y + 0.5, b.min.y + 1.2, b.max.y - 0.2]) {
+        this.ray.set(new THREE.Vector3(e.x - dir.x * 0.03, y, e.y - dir.z * 0.03), dir); this.ray.near = 0; this.ray.far = 0.3;
+        if (this.ray.intersectObject(this.collider, false).length) n++;
+      }
+      return n;
+    });
+    const jambDecided = jamb[0] !== jamb[1];
+    if (jambDecided) hingeIdx = [jamb[0] > jamb[1] ? 0 : 1];
     // puerta doble: cada hoja gira sobre la jamba exterior (el extremo más lejos de su pareja)
     const partner = all.map((o) => o.leaf).find((o) => {
       if (o === leaf) return false;
@@ -124,7 +137,7 @@ export class Doors {
       const par = alongX ? Math.abs(oc.x - c.x) : Math.abs(oc.z - c.z), perp = alongX ? Math.abs(oc.z - c.z) : Math.abs(oc.x - c.x);
       return perp < 0.25 && par > 0.4 && par < 2.2;
     });
-    if (partner) {
+    if (partner && !jambDecided) {
       const pc = partner.box.getCenter(new THREE.Vector3()), pp = alongX ? new THREE.Vector2(pc.x, pc.z) : new THREE.Vector2(pc.x, pc.z);
       hingeIdx = [ends[0].distanceTo(pp) > ends[1].distanceTo(pp) ? 0 : 1];
     }
@@ -148,7 +161,46 @@ export class Doors {
         if (!best || score < best.score) best = { score, H, dx, dz, a };
       }
     }
-    const { H, dx, dz, a } = best;
+    let { H, dx, dz, a } = best;
+    // hoja gemela paralela (dibujadas abiertas, una frente a la otra a ambos lados del hueco)
+    const mate = all.map((o) => o.leaf).find((o) => {
+      if (o === leaf) return false;
+      const ob = o.box, oc = ob.getCenter(new THREE.Vector3()), os = ob.getSize(new THREE.Vector3());
+      if ((os.x > os.z) !== alongX || Math.abs(ob.min.y - b.min.y) > 0.3) return false;
+      const par = alongX ? Math.abs(oc.x - c.x) : Math.abs(oc.z - c.z), perp = alongX ? Math.abs(oc.z - c.z) : Math.abs(oc.x - c.x);
+      return par < 0.25 && perp > 0.4 && perp < 3.6;
+    });
+    // En el modelo casi todas las hojas están dibujadas ABIERTAS (perpendiculares al muro). Se detecta cuál giro de 90°
+    // las deja cerradas (la punta toca la jamba opuesta o se junta con la hoja pareja) y se arranca cerrada.
+    let invert = false;
+    {
+      const free = [dx, dz], len = Math.hypot(dx, dz);
+      const tipOf = (sg) => { const ang = sg * Math.PI / 2, cs = Math.cos(ang), sn = Math.sin(ang); return [dx * cs + dz * sn, -dx * sn + dz * cs]; };
+      let pick = null;
+      for (const sg of [1, -1]) {
+        const [ex, ez] = tipOf(sg), dirv = new THREE.Vector3(ex, 0, ez).normalize();
+        let hits = 0;
+        for (const y of [b.min.y + 0.5, b.min.y + 1.2, b.max.y - 0.2]) {
+          this.ray.set(new THREE.Vector3(H.x + ex - dirv.x * 0.03, y, H.y + ez - dirv.z * 0.03), dirv); this.ray.near = 0; this.ray.far = 0.25;
+          if (this.ray.intersectObject(this.collider, false).length) hits++;
+        }
+        let near = 9;
+        if (mate) {
+          const pc = mate.box.getCenter(new THREE.Vector3()), mx = (c.x + pc.x) / 2, mz = (c.z + pc.z) / 2;
+          const ax = new THREE.Vector2(-dz, dx).normalize(); // eje del muro (perpendicular a la hoja modelada)
+          near = Math.abs((H.x + ex - mx) * ax.x + (H.y + ez - mz) * ax.y);
+        }
+        const ok = hits >= 2 || near < 0.35;
+        if (ok && (!pick || near < pick.near || hits > pick.hits)) pick = { sg, hits, near };
+      }
+      // solo se considera "dibujada abierta" si la punta libre de la hoja, tal como viene, no toca nada
+      const freeDir = new THREE.Vector3(dx, 0, dz).normalize(); let fh = 0;
+      for (const y of [b.min.y + 0.5, b.min.y + 1.2, b.max.y - 0.2]) {
+        this.ray.set(new THREE.Vector3(H.x + dx - freeDir.x * 0.03, y, H.y + dz - freeDir.z * 0.03), freeDir); this.ray.near = 0; this.ray.far = 0.3;
+        if (this.ray.intersectObject(this.collider, false).length) fh++;
+      }
+      if (pick && fh < 2) { invert = true; a = pick.sg * Math.PI / 2; }
+    }
     const pivot = new THREE.Group(); pivot.position.set(H.x, 0, H.y);
     for (const p of leaf.pieces) {
       const g = p.geo.translate(-H.x, 0, -H.y);
@@ -157,13 +209,13 @@ export class Doors {
       pivot.add(m);
     }
     this.parent.add(pivot);
-    const door = { pivot, H, dx, dz, a, y0: b.min.y, y1: b.max.y, cx: c.x, cz: c.z, t: 0, target: 0 };
+    const door = { pivot, H, dx, dz, a, y0: b.min.y, y1: b.max.y, cx: c.x, cz: c.z, t: 0, target: 0, invert, leaf, mateLeaf: invert ? mate : null };
     if (leaf.initialOpen) { door.t = door.target = 1; }
     this._apply(door);
     this.list.push(door);
   }
 
-  _apply(d) { const k = d.t * d.t * (3 - 2 * d.t); d.pivot.rotation.y = d.a * k; d.angle = d.a * k; }
+  _apply(d) { const k = d.t * d.t * (3 - 2 * d.t), f = d.invert ? 1 - k : k; d.pivot.rotation.y = d.a * f; d.angle = d.a * f; }
 
   /** Segmento actual de la hoja (para colisiones). */
   segment(d) {
@@ -186,7 +238,7 @@ export class Doors {
     return best;
   }
 
-  toggle(d) { d.target = d.target ? 0 : 1; return d.target; }
+  toggle(d) { d.target = d.target ? 0 : 1; if (d.mate) d.mate.target = d.target; return d.target; }
 
   /** Abre/cierra la puerta que se tiene cerca; devuelve true si había alguna. */
   interact(pos, dir) {
