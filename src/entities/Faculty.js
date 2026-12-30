@@ -4,6 +4,7 @@ import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { Entity } from '../core/Entity.js';
 import { extractDoors, Doors } from './Doors.js';
 import { prepareElevator, Elevator } from './Elevator.js';
+import { Classrooms, removeOldClassrooms } from './Classrooms.js';
 import { TextureFactory } from '../core/TextureFactory.js';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -79,8 +80,13 @@ export class Faculty extends Entity {
     });
     const doorData = extractDoors(this.model);
     const liftData = prepareElevator(this.model);
+    removeOldClassrooms(this.model);
     this._buildCollider();
     this.doors = new Doors(doorData, this.group, this.collider);
+    this.classrooms = new Classrooms(this.model, this.collider, this.doors.list); // ubica mesas evitando puertas
+    this.group.remove(this.collider); this.collider.geometry.dispose();
+    this._buildCollider();                                                         // collider final: muros + mesas
+    this.doors.collider = this.collider;
     if (liftData) { this.elevator = new Elevator(liftData); this.group.add(this.elevator.group); }
     return this;
   }
@@ -116,7 +122,7 @@ export class Faculty extends Entity {
     this.model.updateMatrixWorld(true);
     const parts = [];
     this.model.traverse((o) => {
-      if (!o.isMesh || !o.geometry.attributes.position) return;
+      if (!o.isMesh || o.isInstancedMesh || o.userData.noCollide || !o.geometry.attributes.position) return;
       let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
       g.applyMatrix4(o.matrixWorld);
