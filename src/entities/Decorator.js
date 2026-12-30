@@ -78,10 +78,14 @@ export class Decorator extends Entity {
       if (spot) {
         if (first) {
           // 1er piso: el nacimiento, de cara a quien entra por la puerta principal
+          // junto a la puerta principal, pegado al muro oeste del hall y mirando hacia el pasillo de entrada
           this.nativity = new Nativity();
-          this.nativity.group.position.set(spot.x, fy, spot.z);
+          const nx = -5.8, nz = -10.7;
+          this.nativity.group.position.set(nx, fy, nz);
+          this.nativity.group.rotation.y = Math.PI / 2;
+          this.nativity.group.scale.setScalar(0.72);
           this.group.add(this.nativity.group);
-          this.c.addCircles([{ x: spot.x, z: spot.z, r: 1.6 }]);
+          this.c.addCircles([-11.8, -10.7, -9.6].map((z) => ({ x: nx, z, r: 0.75 })));
         } else {
           // demás pisos: unos pocos regalos pequeños
           const gifts = new Gifts(new THREE.Vector3(spot.x, fy, spot.z), 5, new Rng(70 + this.gifts.length));
