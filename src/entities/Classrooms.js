@@ -15,9 +15,9 @@ import { Rng } from '../utils/math.js';
 const FLOOR_Y = { P2: 8.4, P3: 12.6 };
 // sondas dentro de cada aula; `front` = pared donde van la pantalla y la pizarra; `depth` = fondo amueblado
 const ROOMS = [
-  { id: 'P2 aula oeste', floor: 'P2', front: '+z', depth: 13.6, rect: [-16.58, -7.02, -43.03, -29.2], solid: ['W', 'N', 'S'] },
+  { id: 'P2 aula oeste', floor: 'P2', front: '+z', depth: 20.6, rect: [-16.58, -7.02, -43.03, -22.39], solid: ['W', 'N'] },
   { id: 'P2 aula este', floor: 'P2', probe: [4, -37], front: '-x', depth: 21, rect: [-6.48, 14.43, -43.35, -30.72], solid: ['N', 'E'] },
-  { id: 'P3 aula oeste', floor: 'P3', front: '+z', depth: 13.3, rect: [-16.2, -6.87, -42.44, -29.1], solid: ['W', 'N', 'S'] },
+  { id: 'P3 aula oeste', floor: 'P3', front: '+z', depth: 20.0, rect: [-16.2, -6.87, -42.44, -22.39], solid: ['W', 'N'] },
   { id: 'P3 aula este', floor: 'P3', probe: [4, -37], front: '-x', depth: 21, rect: [-6.3, 14.07, -42.65, -30.54], solid: ['N', 'E'] },
 ];
 // mesas de ajedrez del 4.º piso (en el pasillo, con asientos azules)
