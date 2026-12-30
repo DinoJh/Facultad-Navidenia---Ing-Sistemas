@@ -15,10 +15,10 @@ import { Rng } from '../utils/math.js';
 const FLOOR_Y = { P2: 8.4, P3: 12.6 };
 // sondas dentro de cada aula; `front` = pared donde van la pantalla y la pizarra; `depth` = fondo amueblado
 const ROOMS = [
-  { id: 'P2 aula oeste', floor: 'P2', probe: [-11.8, -37], front: '-z', depth: 12.5, rect: [-16.58, -7.02, -43.03, -22.39] },
-  { id: 'P2 aula este', floor: 'P2', probe: [4, -37], front: '-x', depth: 21, rect: [-6.48, 14.43, -43.35, -30.72] },
-  { id: 'P3 aula oeste', floor: 'P3', probe: [-11.8, -37], front: '-z', depth: 12.1, rect: [-16.2, -6.87, -42.44, -22.39] },
-  { id: 'P3 aula este', floor: 'P3', probe: [4, -37], front: '-x', depth: 21, rect: [-6.3, 14.07, -42.65, -30.54] },
+  { id: 'P2 aula oeste', floor: 'P2', front: '+z', depth: 12.5, rect: [-16.58, -7.02, -43.03, -30.4], solid: ['W', 'N'] },
+  { id: 'P2 aula este', floor: 'P2', probe: [4, -37], front: '-x', depth: 21, rect: [-6.48, 14.43, -43.35, -30.72], solid: ['N', 'E'] },
+  { id: 'P3 aula oeste', floor: 'P3', front: '+z', depth: 12.1, rect: [-16.2, -6.87, -42.44, -30.2], solid: ['W', 'N'] },
+  { id: 'P3 aula este', floor: 'P3', probe: [4, -37], front: '-x', depth: 21, rect: [-6.3, 14.07, -42.65, -30.54], solid: ['N', 'E'] },
 ];
 // mesas de ajedrez del 4.º piso (en el pasillo, con asientos azules)
 const CHESS = [[-3.8, -22.6], [-1.0, -22.6]];
@@ -42,7 +42,7 @@ const M = {
   wood: std(0xa9622b, 0.55), cubby: std(0x1c1c20, 0.8), steel: std(0x16171a, 0.5, 0.6), chrome: std(0xcfd4da, 0.22, 0.95),
   blue: std(0x1f4fc4, 0.45), cardboard: std(0x1b3fae, 0.85), board: std(0xf4f5f4, 0.35), frame: std(0x9b5a24, 0.6),
   screen: std(0x08090b, 0.15, 0.3), card: std(0xf3f3f0, 0.7), tinselG: std(0x2da44e, 0.4, 0.4), tinselM: std(0xc2186b, 0.4, 0.4),
-  tinselY: std(0xe3b422, 0.4, 0.4), fir: std(0x1c6b35, 0.9),
+  wall: std(0xeadfc6, 0.92), tinselY: std(0xe3b422, 0.4, 0.4), fir: std(0x1c6b35, 0.9),
 };
 const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const Cy = (r, h, x, y, z, rx = 0, rz = 0) => { const g = new THREE.CylinderGeometry(r, r, h, 8, 1); g.rotateX(rx); g.rotateZ(rz); return g.translate(x, y, z); };
@@ -77,11 +77,19 @@ export class Classrooms {
 
   _room(r, rng) {
     const fy = FLOOR_Y[r.floor], [x0, x1, z0, z1] = r.rect;
-    const FR = { '-z': { f: [0, 1], l: [1, 0], c: [x0, z0], W: x1 - x0, D: z1 - z0 }, '-x': { f: [1, 0], l: [0, 1], c: [x0, z0], W: z1 - z0, D: x1 - x0 } }[r.front];
+    const FR = { '+z': { f: [0, -1], l: [1, 0], c: [x0, z1], W: x1 - x0, D: z1 - z0 }, '-z': { f: [0, 1], l: [1, 0], c: [x0, z0], W: x1 - x0, D: z1 - z0 }, '-x': { f: [1, 0], l: [0, 1], c: [x0, z0], W: z1 - z0, D: x1 - x0 } }[r.front];
     const { f, l, c, W } = FR; const D = Math.min(FR.D, r.depth);
     const wp = (u, v) => new THREE.Vector3(c[0] + l[0] * u + f[0] * v, fy, c[1] + l[1] * u + f[1] * v);
     const yaw = (fx, fz) => Math.atan2(fx, fz);
     const g = new THREE.Group(); g.name = r.id; this.group.add(g);
+    // el modelo trae ventanales en los muros exteriores; en las aulas reales son pared llena
+    const H = 3.85, t = 0.03, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const wallDefs = { W: [t, x0 + t / 2, cz, t, z1 - z0], E: [t, x1 - t / 2, cz, t, z1 - z0], N: [x1 - x0, cx, z0 + t / 2, x1 - x0, t], S: [x1 - x0, cx, z1 - t / 2, x1 - x0, t] };
+    for (const k of r.solid ?? []) {
+      const [, px, pz, sx, sz] = wallDefs[k];
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, H, sz), M.wall); m.position.set(px, fy + H / 2, pz);
+      m.receiveShadow = true; m.userData.noCollide = true; g.add(m);
+    }
 
     // aberturas: puertas del piso, en coordenadas locales (u lateral, v hacia el fondo)
     const openings = this.doors.filter((d) => Math.abs(d.y0 - fy) < 1).map((d) => {
