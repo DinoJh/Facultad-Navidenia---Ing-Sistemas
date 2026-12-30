@@ -15,9 +15,9 @@ import { Rng } from '../utils/math.js';
 const FLOOR_Y = { P2: 8.4, P3: 12.6 };
 // sondas dentro de cada aula; `front` = pared donde van la pantalla y la pizarra; `depth` = fondo amueblado
 const ROOMS = [
-  { id: 'P2 aula oeste', floor: 'P2', front: '+z', depth: 12.5, rect: [-16.58, -7.02, -43.03, -30.4], solid: ['W', 'N'] },
+  { id: 'P2 aula oeste', floor: 'P2', front: '+z', depth: 13.6, rect: [-16.58, -7.02, -43.03, -29.2], solid: ['W', 'N', 'S'] },
   { id: 'P2 aula este', floor: 'P2', probe: [4, -37], front: '-x', depth: 21, rect: [-6.48, 14.43, -43.35, -30.72], solid: ['N', 'E'] },
-  { id: 'P3 aula oeste', floor: 'P3', front: '+z', depth: 12.1, rect: [-16.2, -6.87, -42.44, -30.2], solid: ['W', 'N'] },
+  { id: 'P3 aula oeste', floor: 'P3', front: '+z', depth: 13.3, rect: [-16.2, -6.87, -42.44, -29.1], solid: ['W', 'N', 'S'] },
   { id: 'P3 aula este', floor: 'P3', probe: [4, -37], front: '-x', depth: 21, rect: [-6.3, 14.07, -42.65, -30.54], solid: ['N', 'E'] },
 ];
 // mesas de ajedrez del 4.º piso (en el pasillo, con asientos azules)
@@ -84,11 +84,11 @@ export class Classrooms {
     const g = new THREE.Group(); g.name = r.id; this.group.add(g);
     // el modelo trae ventanales en los muros exteriores; en las aulas reales son pared llena
     const H = 3.85, t = 0.03, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const wallDefs = { W: [t, x0 + t / 2, cz, t, z1 - z0], E: [t, x1 - t / 2, cz, t, z1 - z0], N: [x1 - x0, cx, z0 + t / 2, x1 - x0, t], S: [x1 - x0, cx, z1 - t / 2, x1 - x0, t] };
+    const wallDefs = { W: [t, x0 + t / 2, cz, t, z1 - z0], E: [t, x1 - t / 2, cz, t, z1 - z0], N: [x1 - x0, cx, z0 + t / 2, x1 - x0, t], S: [x1 - x0, cx, z1 + 0.06, x1 - x0, 0.12] };
     for (const k of r.solid ?? []) {
       const [, px, pz, sx, sz] = wallDefs[k];
       const m = new THREE.Mesh(new THREE.BoxGeometry(sx, H, sz), M.wall); m.position.set(px, fy + H / 2, pz);
-      m.receiveShadow = true; m.userData.noCollide = true; g.add(m);
+      m.receiveShadow = true; m.castShadow = k === 'S'; if (k !== 'S') m.userData.noCollide = true; g.add(m);
     }
 
     // aberturas: puertas del piso, en coordenadas locales (u lateral, v hacia el fondo)
