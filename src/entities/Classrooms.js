@@ -85,12 +85,23 @@ export class Classrooms {
     // el modelo trae ventanales en los muros exteriores; en las aulas reales son pared llena
     const H = 3.85, t = 0.03, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const wallDefs = { W: [t, x0 + t / 2, cz, t, z1 - z0], E: [t, x1 - t / 2, cz, t, z1 - z0], N: [x1 - x0, cx, z0 + t / 2, x1 - x0, t], S: [x1 - x0, cx, z1 + 0.06, x1 - x0, 0.12] };
+    const box = (sx, sy, sz, px, py, pz, collide) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), M.wall); m.position.set(px, py, pz);
+      m.receiveShadow = true; m.castShadow = collide; if (!collide) m.userData.noCollide = true; g.add(m);
+    };
     for (const k of r.solid ?? []) {
+      if (k === 'S') {
+        // muro frontal con un vano de entrada (1.5 m) junto al muro este, que da al vestíbulo
+        const gx1 = x1 - 0.15, gx0 = gx1 - 1.5, zc = z1 + 0.06, dh = 2.3;
+        box(gx0 - x0, H, 0.12, (x0 + gx0) / 2, fy + H / 2, zc, true);
+        box(x1 - gx1, H, 0.12, (gx1 + x1) / 2, fy + H / 2, zc, true);
+        box(gx1 - gx0, H - dh, 0.12, (gx0 + gx1) / 2, fy + dh + (H - dh) / 2, zc, false);
+        this.entries = (this.entries ?? []).concat([[(gx0 + gx1) / 2, z1, fy]]);
+        continue;
+      }
       const [, px, pz, sx, sz] = wallDefs[k];
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, H, sz), M.wall); m.position.set(px, fy + H / 2, pz);
-      m.receiveShadow = true; m.castShadow = k === 'S'; if (k !== 'S') m.userData.noCollide = true; g.add(m);
+      box(sx, H, sz, px, fy + H / 2, pz, false);
     }
-
     // aberturas: puertas del piso, en coordenadas locales (u lateral, v hacia el fondo)
     const openings = this.doors.filter((d) => Math.abs(d.y0 - fy) < 1).map((d) => {
       const dx = d.cx - c[0], dz = d.cz - c[1];
