@@ -78,7 +78,7 @@ export class Footsteps {
     if (!grounded) return;
     this.acc += d;
     const run = c.keys?.has('shift');
-    const stride = run ? 1.05 : 0.8;
+    const stride = run ? 2.3 : 1.6; // ~2,8 pasos/s caminando y ~3,6 corriendo
     if (this.acc >= stride) {
       this.acc -= stride; this.foot = -this.foot;
       this._burst(this._surface(), run ? 1.15 : 0.9, this.foot * 0.25);
