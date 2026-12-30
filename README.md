@@ -103,3 +103,6 @@ Las personas de la fogata usan modelos con esqueleto de los ejemplos de Three.js
 en `public/models/people/`. `src/entities/Humanoid.js` viste al maniquí (abrigo, pantalón, botas, guantes y piel por zonas),
 le añade rostro, gorro, bufanda, barba y lentes, lo sienta con rotaciones de huesos o lo anima (idle, agree, SambaDance).
 Si los `.glb` no se pueden cargar, `Crowd` vuelve a las personas procedurales de `Person.js`.
+
+## Publicacion en la web
+Cada push a main compila y publica el sitio con GitHub Pages (.github/workflows/deploy.yml). Activar una sola vez en el repositorio: Settings > Pages > Source: GitHub Actions.

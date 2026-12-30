@@ -14,5 +14,9 @@ export const CONFIG = {
   playerLimit: 110, // radio máximo caminable desde el centro
   mountainRadius: 520,
 
-  gltf: { facultad: '/models/facultad.glb', luces: '/models/luces.json', xbot: '/models/people/Xbot.glb', michelle: '/models/people/Michelle.glb' },
+  // BASE_URL permite servir el sitio desde una subcarpeta (GitHub Pages)
+  gltf: {
+    facultad: `${import.meta.env.BASE_URL}models/facultad.glb`, luces: `${import.meta.env.BASE_URL}models/luces.json`,
+    xbot: `${import.meta.env.BASE_URL}models/people/Xbot.glb`, michelle: `${import.meta.env.BASE_URL}models/people/Michelle.glb`,
+  },
 };
