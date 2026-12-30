@@ -32,7 +32,15 @@ export class Hud {
     $('sound').onchange = (e) => audio.setEnabled(e.target.checked);
     const walk = $('walk');
     walk.onclick = () => camera.toggleWalk();
+    const keys = $('keys'), k = (t) => `<kbd>${t}</kbd>`;
+    const hint = (m) => {
+      keys.innerHTML = m === 'walk'
+        ? `<span>${k('W')}${k('A')}${k('S')}${k('D')} mover</span><span>${k('Shift')} correr</span><span>${k('Espacio')} saltar</span><span>${k('E')} abrir</span><span>${k('0')}–${k('4')} ascensor</span><span>${k('F')} salir</span>`
+        : `<span>${k('F')} recorrer como persona</span><span>${k('H')} ocultar paneles</span>`;
+    };
+    hint('orbit');
     camera.onModeChange = (m) => {
+      hint(m);
       walk.textContent = m === 'walk' ? '🧭 Volver a la órbita (F / Esc)' : '🚶 Recorrer en primera persona (F)';
       $('crosshair').hidden = m !== 'walk';
     };
