@@ -20,6 +20,8 @@ const ROOMS = [
   { id: 'P3 aula oeste', floor: 'P3', probe: [-11.8, -37], front: '-z', depth: 12.1, rect: [-16.2, -6.87, -42.44, -22.39] },
   { id: 'P3 aula este', floor: 'P3', probe: [4, -37], front: '-x', depth: 21, rect: [-6.3, 14.07, -42.65, -30.54] },
 ];
+// mesas de ajedrez del 4.º piso (en el pasillo, con asientos azules)
+const CHESS = [[-3.8, -22.6], [-1.0, -22.6]];
 const OLD = /^P[23]_Muebles_Aula_(este|oeste)/;
 const KEEP_MAT = /Luz_LED|Plastico_Negro/;
 
@@ -64,6 +66,7 @@ export class Classrooms {
     this.chairGeo = chairGeometries();
     this.rooms = ROOMS.map((r, i) => this._room(r, new Rng(40 + i)));
     this._relabel(model);
+    for (const [x, z] of CHESS) this._chess(x, 16.8, z);
     model.add(this.group);
   }
 
@@ -236,7 +239,7 @@ export class Classrooms {
 
   /** Letreros de las aulas del 2.º piso: 302 -> 201 (aula este) y 301 -> 202 (aula oeste). */
   _relabel(model) {
-    const targets = { P2_Letrero_AULA_302: 'AULA 201', P2_Letrero_AULA_301: 'AULA 202' };
+    const targets = { P2_Letrero_AULA_302: ['AULA 201', 'AULA 301'], P2_Letrero_AULA_301: ['AULA 202', 'AULA 302'] };
     model.updateMatrixWorld(true);
     model.traverse((o) => {
       if (!o.isMesh || !targets[o.name]) return;
@@ -245,17 +248,52 @@ export class Classrooms {
       const n = alongX ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
       const fp = this.cast(c.clone().addScaledVector(n, 0.05), n, 6)?.distance ?? 6, fn = this.cast(c.clone().addScaledVector(n, -0.05), n.clone().negate(), 6)?.distance ?? 6;
       if (fn > fp) n.negate(); // el frente da hacia el lado más despejado (el pasillo)
-      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
-      const x = cv.getContext('2d');
-      x.fillStyle = '#10151c'; x.fillRect(0, 0, 512, 192); x.strokeStyle = '#c9a24a'; x.lineWidth = 8; x.strokeRect(8, 8, 496, 176);
-      x.fillStyle = '#ffffff'; x.font = '700 92px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(targets[o.name], 256, 100);
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      const w = alongX ? s.x : s.z, h = s.y;
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, h * 0.98), new THREE.MeshBasicMaterial({ map: tex }));
-      pl.position.copy(c).addScaledVector(n, (alongX ? s.z : s.x) / 2 + 0.006);
-      pl.lookAt(pl.position.clone().add(n));
-      pl.userData.noCollide = true; this.group.add(pl);
+      const w = alongX ? s.x : s.z, h = s.y, th = (alongX ? s.z : s.x) / 2;
+      const mk = (text, pos) => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
+        const x = cv.getContext('2d');
+        x.fillStyle = '#10151c'; x.fillRect(0, 0, 512, 192); x.strokeStyle = '#c9a24a'; x.lineWidth = 8; x.strokeRect(8, 8, 496, 176);
+        x.fillStyle = '#ffffff'; x.font = '700 92px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 100);
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, h * 0.98), new THREE.MeshBasicMaterial({ map: tex }));
+        pl.position.copy(pos); pl.lookAt(pos.clone().add(n));
+        pl.userData.noCollide = true; this.group.add(pl);
+      };
+      mk(targets[o.name][0], c.clone().addScaledVector(n, th + 0.006));
+      // 3.er piso: mismo lugar un nivel más arriba, pegado a la pared que haya allí
+      const c3 = c.clone(); c3.y += 4.2;
+      const hit = this.cast(c3.clone().addScaledVector(n, 0.6), n.clone().negate(), 1.5);
+      mk(targets[o.name][1], hit ? hit.point.clone().addScaledVector(n, 0.008) : c3.addScaledVector(n, th + 0.006));
       o.visible = false; // el cartel viejo (con "301/302") queda oculto; el nuevo lo cubre
     });
+  }
+
+  /** Mesa de ajedrez con tablero, piezas y dos sillas azules enfrentadas. */
+  _chess(x, y, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z); this.group.add(g);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const k = cv.getContext('2d');
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { k.fillStyle = (i + j) % 2 ? '#3a2412' : '#ecd9b0'; k.fillRect(i * 56 + 32, j * 56 + 32, 56, 56); }
+    k.fillStyle = '#6b3f1d'; k.fillRect(0, 0, 512, 32); k.fillRect(0, 480, 512, 32); k.fillRect(0, 0, 32, 512); k.fillRect(480, 0, 32, 512);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.85), [M.wood, M.wood, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), M.wood, M.wood, M.wood]);
+    top.position.y = 0.74; top.receiveShadow = true; g.add(top);
+    const base = new THREE.Mesh(mergeGeometries([Cy(0.05, 0.72, 0, 0.36, 0), Cy(0.3, 0.03, 0, 0.015, 0)]), M.steel); g.add(base);
+    // piezas: fila trasera (torre, caballo, alfil, dama, rey…) y peones, en mármol claro y oscuro
+    const light = std(0xf1e6cf, 0.35), dark = std(0x24160c, 0.35);
+    const heights = [0.075, 0.07, 0.085, 0.095, 0.11, 0.085, 0.07, 0.075];
+    for (const [mat, row, prow] of [[light, 3.5, 2.5], [dark, -3.5, -2.5]]) {
+      const gs = [], gp = [];
+      for (let i = 0; i < 8; i++) {
+        const px = (i - 3.5) * 0.0875 * 0.93 * 1, h = heights[i];
+        gs.push(Cy(0.022, h, px, 0.76 + h / 2, row * 0.0875 * 0.93), new THREE.SphereGeometry(0.02, 8, 6).translate(px, 0.76 + h + 0.01, row * 0.0875 * 0.93));
+        gp.push(Cy(0.017, 0.045, px, 0.76 + 0.0225, prow * 0.0875 * 0.93), new THREE.SphereGeometry(0.016, 8, 6).translate(px, 0.76 + 0.055, prow * 0.0875 * 0.93));
+      }
+      const m = new THREE.Mesh(mergeGeometries([...gs, ...gp]), mat); m.castShadow = false; m.userData.noCollide = true; g.add(m);
+    }
+    const geos = this.chairGeo;
+    for (const sg of [-1, 1]) for (const [geo, mat] of [[geos.blue, M.blue], [geos.chrome, M.chrome]]) {
+      const c = new THREE.Mesh(geo, mat); c.position.set(0, 0, sg * 0.72); c.rotation.y = sg > 0 ? Math.PI : 0; c.userData.noCollide = true; g.add(c);
+    }
+    g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   }
 }
