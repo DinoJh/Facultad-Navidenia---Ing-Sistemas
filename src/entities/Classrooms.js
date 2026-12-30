@@ -158,12 +158,7 @@ export class Classrooms {
         v = e + (e === v ? 0.6 : 0.05);
       }
     }
-    // mesa del fondo, solo si esa pared no tiene puerta
-    if (!openings.some(([ou, ov]) => ov > D - 1.5 && ou > 0 && ou < W)) {
-      const u0 = 1.55, u1 = W - 1.55;
-      tableBox(u0, u1, D - 0.78, D - 0.03, 0.75);
-      for (let t = u0 + 0.4; t < u1 - 0.2; t += 0.62) chairs.push([t, D - 1.12, 'back']);
-    }
+    // (sin mesa en el fondo: ahí no iba en el aula real)
     // mesas centrales largas
     const nC = W > 14 ? 3 : 1;
     for (let i = 0; i < nC; i++) {
