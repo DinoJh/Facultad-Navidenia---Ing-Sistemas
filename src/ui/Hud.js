@@ -2,7 +2,7 @@ import { VIEWS } from '../controls/CameraController.js';
 
 /** Interfaz HTML: botones de vistas, opciones de ambiente y contador de FPS. */
 export class Hud {
-  constructor({ engine, camera, world, audio }) {
+  constructor({ engine, camera, world, audio, steps }) {
     const $ = (id) => document.getElementById(id);
     const box = $('view-buttons');
     VIEWS.forEach((v) => {
@@ -28,6 +28,7 @@ export class Hud {
     $('snow').onchange = (e) => world.snow.setEnabled(e.target.checked);
     $('bloom').onchange = (e) => engine.postfx.setBloomEnabled(e.target.checked);
     $('shadows').onchange = (e) => world.setShadows(e.target.checked);
+    $('steps').onchange = (e) => steps?.setEnabled(e.target.checked);
     $('sound').onchange = (e) => audio.setEnabled(e.target.checked);
     const walk = $('walk');
     walk.onclick = () => camera.toggleWalk();

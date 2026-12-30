@@ -5,6 +5,7 @@ import { Colliders } from './core/Colliders.js';
 import { World } from './world/World.js';
 import { CameraController } from './controls/CameraController.js';
 import { FireAudio } from './effects/FireAudio.js';
+import { Footsteps } from './effects/Footsteps.js';
 import { Hud } from './ui/Hud.js';
 import { CONFIG } from './config.js';
 
@@ -36,7 +37,9 @@ async function bootstrap() {
   world.onMessage = (t) => { toast.textContent = t; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2600); };
   const audio = new FireAudio(world.firePos.clone().setY(1));
   engine.add({ update: () => audio.update(engine.camera.position) });
-  new Hud({ engine, camera, world, audio });
+  const steps = new Footsteps(camera, colliders);
+  engine.add({ update: () => steps.update() });
+  new Hud({ engine, camera, world, audio, steps });
   const prevMode = camera.onModeChange;
   camera.onModeChange = (m) => { prevMode?.(m); document.body.classList.toggle('walking', m === 'walk'); };
 
@@ -44,7 +47,7 @@ async function bootstrap() {
   document.getElementById('hud').hidden = false;
   document.getElementById('loader').classList.add('done');
   engine.start();
-  window.__epis = { engine, world, camera, THREE }; // útil para depurar desde la consola
+  window.__epis = { engine, world, camera, steps, THREE }; // útil para depurar desde la consola
 }
 
 bootstrap().catch((err) => {
